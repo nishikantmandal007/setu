@@ -4,7 +4,7 @@ import math
 from setu.builder.assembly import build_bridge_model, girder_centroid_level_m
 from setu.builder.mesh import tributary_length_m
 from setu.helpers import adverse_sign
-from setu.irc6.combinations import Combination, design_value
+from setu.irc6.combinations import Combination, applied_factors, design_value
 from setu.irc6.irc_constants import (
     CONSTRUCTION_DEAD_FACTORS,
     CONSTRUCTION_IMPORTANCE_FACTOR,
@@ -169,4 +169,4 @@ def keep_worst(by_limit_state, effects, combinations, at_m):
             value, shares = design_value(effects, combination, adverse)
             current = by_limit_state.setdefault(combination.limit_state, {}).get(adverse)
             if current is None or adverse_sign(adverse) * value > adverse_sign(adverse) * current.value:
-                by_limit_state[combination.limit_state][adverse] = GoverningValue(value, combination.name, adverse, shares, at_m)
+                by_limit_state[combination.limit_state][adverse] = GoverningValue(value, combination.name, adverse, shares, at_m, applied_factors(effects, combination, adverse))

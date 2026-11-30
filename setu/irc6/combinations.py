@@ -59,6 +59,13 @@ def design_value(effects, combination, adverse):
     return (sum(shares.values()), shares)
 
 
+# the factor design_value applies to each group: adding where its effect makes the value worse, relieving where it eases it
+def applied_factors(effects, combination, adverse):
+    worse_is_positive = adverse_sign(adverse)
+    return {group: adding if worse_is_positive * worst_of(effects.get(group, 0.0), worse_is_positive) >= 0 else relieving
+            for group, (adding, relieving) in combination.factors.items()}
+
+
 # worst of a group's alternatives in this direction
 def worst_of(effect, worse_is_positive):
     alternatives = effect if isinstance(effect, (list, tuple)) else [effect]

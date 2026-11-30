@@ -7,7 +7,7 @@ from setu.analysis.fatigue import fatigue_range
 from setu.helpers import DEFAULT_SAMPLING, adverse_sign
 from setu.analysis.influence_surface import InfluenceSolver, response_to_load_case
 from setu.builder.assembly import BEARING_VERTICAL_STIFFNESS_KN_PER_M, build_bridge_model
-from setu.irc6.combinations import design_value, irc6_combinations
+from setu.irc6.combinations import applied_factors, design_value, irc6_combinations
 from setu.irc6.seismic import combine_directions
 from setu.irc6.temperature import effective_temperature_range, temperature_difference_profiles
 from setu.postprocess import progress
@@ -48,9 +48,11 @@ WIND_SIDES = ("from the left", "from the right")
 
 
 class GoverningValue:
-    # the governing design value, the combination it came from, each group's share, and the station along the girder where it governs
-    def __init__(self, value, combination, adverse, shares, at_m):
+    # the governing design value, the combination it came from, each group's share, the station along the girder where it governs,
+    # and the factor applied to each group
+    def __init__(self, value, combination, adverse, shares, at_m, factors=None):
         self.value = value
+        self.factors = factors
         self.combination = combination
         self.adverse = adverse
         self.shares = shares
@@ -454,7 +456,7 @@ def governing_by_limit_state(effects, combinations, wind_forces, read, girder, p
         in_this_combination = effects_in(combination, effects, wind_on_traffic)
         for adverse in BOTH_DIRECTIONS:
             value, shares = design_value(in_this_combination, combination, adverse)
-            result = GoverningValue(value, combination.name, adverse, shares, float(at_m))
+            result = GoverningValue(value, combination.name, adverse, shares, float(at_m), applied_factors(in_this_combination, combination, adverse))
             by_combination.setdefault(combination.name, {})[adverse] = result
             by_direction = governing.setdefault(combination.limit_state, {})
             best = by_direction.get(adverse)

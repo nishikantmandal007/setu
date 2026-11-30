@@ -1,7 +1,7 @@
 from setu.analysis.critical_position import find_critical_position
 from setu.analysis.special_vehicle import special_vehicle_on_each_carriageway, without_the_special_vehicle_carriageway
 from setu.helpers import DEFAULT_SAMPLING, adverse_sign
-from setu.irc6.combinations import Combination, design_value
+from setu.irc6.combinations import Combination, applied_factors, design_value
 from setu.irc6.irc_constants import PERMANENT_LOAD_FACTORS, SPECIAL_VEHICLE_FACTORS, VARIABLE_LOAD_FACTORS
 from setu.postprocess.brace_design_values import brace_reader, brace_surface
 from setu.postprocess import progress
@@ -61,7 +61,7 @@ def keep_worst(by_limit_state, effects_by_carriageway, combinations, at_m):
                 value, shares = design_value(effects, combination, adverse)
                 current = by_limit_state.setdefault(combination.limit_state, {}).get(adverse)
                 if current is None or adverse_sign(adverse) * value > adverse_sign(adverse) * current.value:
-                    by_limit_state[combination.limit_state][adverse] = GoverningValue(value, combination.name, adverse, shares, at_m)
+                    by_limit_state[combination.limit_state][adverse] = GoverningValue(value, combination.name, adverse, shares, at_m, applied_factors(effects, combination, adverse))
 
 
 # one brace member's Class SV values from its surface, solved once for the brace values and the SV alike; braces are cross girders /
