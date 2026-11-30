@@ -212,7 +212,10 @@ def site_forces(model, wind, seismic, girders):
         governing, _ = girders.governing("maximum composite moment", BASIC, BIGGER_IS_WORSE)
         cases = seismic_load_cases(model, seismic, girders.criticals[governing, "maximum composite moment", BIGGER_IS_WORSE])
         forces["seismic_kn"] = {"longitudinal": cases.horizontal_coefficient * cases.dead_weight_kn,
-                                "transverse": cases.horizontal_coefficient * (cases.dead_weight_kn + cases.live_weight_kn)}
+                                "transverse": cases.horizontal_coefficient * (cases.dead_weight_kn + cases.live_weight_kn),
+                                "dead_weight": cases.dead_weight_kn, "live_weight": cases.live_weight_kn}
+        if "vertical" in cases:
+            forces["seismic_kn"]["vertical"] = cases.vertical_coefficient * (cases.dead_weight_kn + cases.live_weight_kn)
     return forces
 
 
