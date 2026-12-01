@@ -20,3 +20,5 @@ from setu.postprocess.construction import ConstructionLoads, construction_design
 from setu.postprocess.special_vehicle import special_vehicle_design_values
 from setu.postprocess.girder_response import analyze_load_case, dead_load_forces, bearing_reactions, brace_forces
 from setu.postprocess.result_dataset import result_dataset, merge_datasets
+from setu.irc6.bearings import Bearings
+from setu.postprocess.bearing_forces import horizontal_bearing_forces
