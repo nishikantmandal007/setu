@@ -7,6 +7,7 @@ from setu.utils.constants import END_I_FORCE_TO_INTERNAL_FORCE
 DOFS_PER_NODE = 6
 ABOUT_THE_TRANSVERSE_AXIS = 5  # rotation about z, across the deck: the axis the girders bend about; the slab's bending
 VERTICAL = 1  # y: the slab's vertical shear
+ALONG_THE_SPAN = 0  # x: the slab's axial force along the span
 # a deck shell's nodes run (i, j) (i+1, j) (i+1, j+1) (i, j+1): two lie on the station it starts at, two on the one it ends at
 ON_ITS_START = (0, 3)
 ON_ITS_END = (1, 2)
