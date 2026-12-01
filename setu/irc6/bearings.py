@@ -36,7 +36,7 @@ class Bearings:
 # free one. The live load need not be on the span with fh, so the fixed end also takes (i) without it, where (i) is larger; every
 # coefficient the surface lists is tried, the governing one kept.
 def fixed_and_free_forces_kn(fh_kn, rg_kn, rq_kn, friction):
-    fh_kn = abs(fh_kn)
+    fh_kn, rg_kn, rq_kn = abs(float(fh_kn)), float(rg_kn), float(rq_kn)
     fixed = max(max(fh_kn - mu * rg_kn, fh_kn / 2 + mu * (rg_kn + rq_kn)) for mu in friction)
     free = max(mu * (rg_kn + rq_kn) for mu in friction)
     return fixed, free
@@ -44,7 +44,7 @@ def fixed_and_free_forces_kn(fh_kn, rg_kn, rq_kn, friction):
 
 # cl. 211.5.1.3: identical elastomeric bearings at each end share the applied force; each end takes Fh/2 + Vr l_tc
 def elastomeric_end_force_kn(fh_kn, shear_rating_kn_per_m, movement_m):
-    return abs(fh_kn) / 2 + shear_rating_kn_per_m * movement_m
+    return abs(float(fh_kn)) / 2 + shear_rating_kn_per_m * movement_m
 
 
 # each applied longitudinal force's end forces: {action: {"applied", "fixed", "free"}} in kN, the two ends equal for elastomeric
@@ -53,8 +53,8 @@ def bearing_forces_kn(bearings, applied_kn, rg_kn, rq_kn):
     for action, fh_kn in applied_kn.items():
         if bearings.kind == ELASTOMERIC:
             each = elastomeric_end_force_kn(fh_kn, bearings.shear_rating_kn_per_m, bearings.movement_m)
-            forces[action] = {"applied": abs(fh_kn), "fixed": each, "free": each}
+            forces[action] = {"applied": abs(float(fh_kn)), "fixed": each, "free": each}
         else:
             fixed, free = fixed_and_free_forces_kn(fh_kn, rg_kn, rq_kn, FRICTION[bearings.kind])
-            forces[action] = {"applied": abs(fh_kn), "fixed": fixed, "free": free}
+            forces[action] = {"applied": abs(float(fh_kn)), "fixed": fixed, "free": free}
     return forces
