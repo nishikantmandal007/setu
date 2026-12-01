@@ -154,24 +154,36 @@ def test_high_level_braking_height_reaches_the_live_effect():
 
 
 def test_horizontal_bearing_forces_read_the_free_end_off_the_run(results):
-    """cl. 211.5.1.1 with the run's own numbers: Rg is the dead load at the free end, which on this symmetric span equals the near
-    end's; Rq is the hardest-braking vehicles' share there, no more than their weight; each end follows the clause."""
-    from setu.irc6.bearings import Bearings, fixed_and_free_forces_kn, FRICTION
-    from setu.postprocess.bearing_forces import horizontal_bearing_forces
+    """cl. 211.5.1 with the run's own numbers: Rg is the dead load at the free end, which on this symmetric span equals the near
+    end's; Rq is the hardest-braking vehicles' share there, no more than their weight; seismic with R = 1 from the site's weights;
+    each end follows the clause."""
+    from setu.irc6.bearings import ELASTOMERIC, Bearings, FRICTION, fixed_and_free_forces_kn
+    from setu.irc6.braking import wheels_on_the_span
+    from setu.irc6.vehicles import find_vehicle_or_its_reverse
+    from setu.postprocess.bearing_forces import bearing_seismic_coefficient, horizontal_bearing_forces
 
-    forces = horizontal_bearing_forces(BRIDGE, results, {"seismic_kn": {"longitudinal": 900.0}}, Bearings())
+    weights = {"longitudinal": 1.0, "transverse": 1.0, "dead_weight": 5000.0, "live_weight": 200.0}
+    forces = horizontal_bearing_forces(BRIDGE, results, {"seismic_kn": weights}, Bearings(), seismic=SEISMIC_SITE)
     rg, rq = forces["free_end_dead_kn"], forces["free_end_live_kn"]
 
     assert rg == pytest.approx(sum(f.reaction_kn for f in results.dead.total.values()), rel=1e-6)
-    from setu.irc6.braking import wheels_on_the_span
-    from setu.irc6.vehicles import find_vehicle_or_its_reverse
     hardest = max((k for k, d in results.braking.items() if d.get("cases")), key=lambda k: results.braking[k]["cases"].force_kn)
     weight = sum(load for placed in results.place_criticals[hardest].vehicles for x in placed.train_x_front_m
                  for _, _, load in wheels_on_the_span(find_vehicle_or_its_reverse(placed.vehicle_name), x, placed.z_centre_m,
                                                       BRIDGE.span_m, BRIDGE.skew, BRIDGE.wearing_course_thickness_m))
     assert 0 < rq < weight
-    braking = forces["actions"]["braking"]
-    assert braking["applied"] == max(d["cases"].force_kn for d in results.braking.values() if d.get("cases"))
+    coefficient = bearing_seismic_coefficient(SEISMIC_SITE)
+    longitudinal = forces["longitudinal"]["characteristic"]
+    assert longitudinal["seismic"]["applied"] == pytest.approx(coefficient * 5000.0)
+    assert forces["transverse"]["characteristic"]["seismic"]["applied"] == pytest.approx(coefficient * 5200.0)
+    assert longitudinal["braking"]["applied"] == results.braking[hardest]["cases"].force_kn
     for action in ("braking", "seismic"):
-        expected = fixed_and_free_forces_kn(forces["actions"][action]["applied"], rg, rq, FRICTION["PTFE on stainless steel"])
-        assert (forces["actions"][action]["fixed"], forces["actions"][action]["free"]) == pytest.approx(expected)
+        expected = fixed_and_free_forces_kn(longitudinal[action]["applied"], rg, rq, FRICTION["PTFE on stainless steel"])
+        assert (longitudinal[action]["fixed"], longitudinal[action]["free"]) == pytest.approx(expected)
+    assert set(forces["longitudinal"]["ultimate"]) == {"basic, live load leading", "basic, wind leading", "basic, thermal leading", "seismic"}
+
+    elastomeric = horizontal_bearing_forces(BRIDGE, results, {}, Bearings(ELASTOMERIC), temperature=TemperatureSite(45.0, 2.0))
+    pads = elastomeric["elastomer"]
+    assert pads["movement_m"] > pads["thermal_m"] > 0 and pads["shrinkage_m"] > 0 and pads["restraint_kn"] > 0
+    braking = elastomeric["longitudinal"]["characteristic"]["braking"]
+    assert braking["fixed"] == braking["free"] == pytest.approx(braking["applied"] / 2 + pads["restraint_kn"])
