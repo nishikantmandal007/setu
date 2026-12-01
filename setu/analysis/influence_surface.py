@@ -5,6 +5,7 @@ from setu.solver.backend import OpenSeesBackend
 from setu.solver.stiffness import beam_stiffness_matrix, element_rotation_matrix, moment_dof_for, shear_dof_for
 
 VERTICAL_DOF = 2
+LONGITUDINAL_DOF = 1
 
 class InfluenceSurface:
     # response to a unit load at every deck node
@@ -84,15 +85,25 @@ class InfluenceSolver:
         self.surfaces = {}
         self._model_was_checked = False
 
-    # influence surface of a girder's composite moment: steel moment plus axial couple, plus its share of the slab's own bending
+    # influence surface of a girder's composite moment: steel moment plus axial couple, plus its share of the slab's own bending.
+    # Loads along the span read a second surface, the moment about the girder's level (GirderForces.composite_moment_kn_m says why):
+    # the steel couple is left out and the slab's share of axial force taken off times the lever arm.
     def for_girder_composite_moment(self, name, element, *, end="i"):
         self.check_nothing_else_is_loading_the_model()
         moment_dof = moment_dof_for(self.deck.girder_local_axis)
-        steel_moment_and_axial_couple = [(moment_dof, 1.0), (N_I, self.deck.lever_arm_for_element(element))]
+        lever_arm_m = self.deck.lever_arm_for_element(element)
+        about_the_girder = self.with_the_slab_share(self.adjoint_loads_for_girder_force(element, [(moment_dof, 1.0)], end=end),
+                                                    self.deck.slab_moments, element, end)
+        about_the_girder = self.with_the_slab_share(about_the_girder, self.deck.slab_axials, element, end, weight=-lever_arm_m)
+        with self.backend.solved(about_the_girder):
+            along_the_span = self.backend.every_node_displacement()[1][:, LONGITUDINAL_DOF - 1].copy()
+        steel_moment_and_axial_couple = [(moment_dof, 1.0), (N_I, lever_arm_m)]
         adjoint_loads = self.with_the_slab_share(self.adjoint_loads_for_girder_force(element, steel_moment_and_axial_couple, end=end),
                                                  self.deck.slab_moments, element, end)
         with self.backend.solved(adjoint_loads):
-            return self.surface_from_solved_deck(name)
+            surface = self.surface_from_solved_deck(name)
+        surface.every_node_displacement[:, LONGITUDINAL_DOF - 1] = along_the_span
+        return surface
 
     # influence surface of a girder's shear: the steel's, plus its share of the slab's vertical shear (the web resists the section's)
     def for_girder_shear(self, name, element, *, end="i"):
@@ -103,13 +114,14 @@ class InfluenceSolver:
         with self.backend.solved(adjoint_loads):
             return self.surface_from_solved_deck(name)
 
-    # a girder force's adjoint loads with the adjoint loads of the girder's share of the slab added, where the deck is composite
-    def with_the_slab_share(self, adjoint_loads, share, element, end):
+    # a girder force's adjoint loads with the adjoint loads of the girder's share of the slab added (times a weight), where the deck is composite
+    def with_the_slab_share(self, adjoint_loads, share, element, end, weight=1.0):
         if share is None:
             return adjoint_loads
         girder, station = self.deck.girder_station_of_element[element]
         loads = {node: np.array(forces, float) for node, forces in adjoint_loads}
         for node, forces in share.adjoint_loads(girder, station, end).items():
+            forces = weight * forces
             loads[node] = loads[node] + forces if node in loads else forces
         return [(node, forces.tolist()) for node, forces in loads.items()]
 

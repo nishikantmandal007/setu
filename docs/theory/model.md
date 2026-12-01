@@ -39,7 +39,9 @@ $$
 M_c = M_z + N\,a
 $$
 
-where $N$ is the girder's axial force and $a$ the lever arm above. This is the moment the design is checked for, and the one the influence surfaces are built for.
+where $N$ is the girder's axial force and $a$ the lever arm above (plus the girder's share of the slab's own bending). This is the moment the design is checked for, and the one the influence surfaces are built for.
+
+Taking the couple about the slab holds while the slab balances the steel. Loads along the span (longitudinal seismic, braking, longitudinal wind) instead put a net axial force $N_x = N + N_{slab}$ through the girder's strip, which reaches the held bearing at the girder's level. Their part of the moment is taken about that level, $M_c - N_x\,a$, so a simply supported end carries no moment under them (IRC:6-2017 cl. 211.3 sends a longitudinal force's eccentricity into the vertical reactions). The solve reads $N_x$ by solving the loads' longitudinal components alone; the influence surface reads those components off a second adjoint, $M_z + M_{slab} - N_{slab}\,a$. Vertical loads are unchanged.
 
 ## Bearings and supports
 

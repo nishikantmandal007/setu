@@ -44,6 +44,7 @@ nav:
       - Search along the span: theory/along-span.md
       - Search across the carriageway: theory/across.md
       - Design values: theory/design-values.md
+      - Bearing forces: theory/bearings.md
       - Verification: theory/verification.md
   - Guide:
       - Describing a bridge: guide/inputs.md

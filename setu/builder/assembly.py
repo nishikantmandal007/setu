@@ -1,5 +1,5 @@
 import numpy as np
-from setu.builder.slab_moment import ABOUT_THE_TRANSVERSE_AXIS, VERTICAL, SlabShare
+from setu.builder.slab_moment import ABOUT_THE_TRANSVERSE_AXIS, ALONG_THE_SPAN, VERTICAL, SlabShare
 from setu.solver import backend
 from setu.builder.mesh import DeckModel
 from setu.models.sections import girder_properties
@@ -272,6 +272,7 @@ class BridgeModel:
         self.bearings = {}
         self.slab_moments = None  # the deck slab's own bending shared to the girders, on a composite model
         self.slab_shears = None  # and its vertical shear
+        self.slab_axials = None  # and its axial force along the span
 
     # the numbers the influence solver needs from this model
     def as_deck_model(self):
@@ -281,7 +282,7 @@ class BridgeModel:
                          composite_lever_arm_m=self.composite_lever_arm_m(), skew=self.bridge.skew,
                          girder_sections={tag: sections[k] for (k, _), tag in self.girder_elements.items()},
                          composite_lever_arms_m={tag: self.composite_lever_arm_m(k) for (k, _), tag in self.girder_elements.items()},
-                         brace_area_m2=self.bridge.bracing.area_m2, slab_moments=self.slab_moments, slab_shears=self.slab_shears,
+                         brace_area_m2=self.bridge.bracing.area_m2, slab_moments=self.slab_moments, slab_shears=self.slab_shears, slab_axials=self.slab_axials,
                          girder_station_of_element={tag: key for key, tag in self.girder_elements.items()})
 
     # slab mid-plane to girder centroid, for the composite moment
@@ -322,6 +323,7 @@ def build_bridge_model(bridge, load_duration=SHORT_TERM, composite=True):
     if composite:
         model.slab_moments = SlabShare(model, ABOUT_THE_TRANSVERSE_AXIS)
         model.slab_shears = SlabShare(model, VERTICAL, model.slab_moments.stiffness_by_shape)
+        model.slab_axials = SlabShare(model, ALONG_THE_SPAN, model.slab_moments.stiffness_by_shape)
     report_what_was_built(model)
     return model
 

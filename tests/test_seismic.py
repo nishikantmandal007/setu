@@ -209,3 +209,23 @@ def test_an_explicit_vertical_choice_holds_for_bearings_too(seismic):
     site = SeismicSite(zone="III", soil="II", importance_factor=1.2, period_s=0.8, response_reduction=1.0, include_vertical=False)
 
     assert "vertical" not in seismic_load_cases(model, site, live_critical=ONE_CLASS_A, for_bearing=True)
+
+
+def test_longitudinal_shaking_leaves_the_simply_supported_ends_without_moment(seismic):
+    """The longitudinal inertia reaches the one held bearing as axial force at the girder's level, not a moment about the slab:
+    every girder's composite moment at its ends stays near zero, against the base shear times the lever arm the old couple put
+    on the held girder, and the influence surface the design reads agrees with the solve the diagrams plot."""
+    from setu.analysis.influence_surface import InfluenceSolver, response_to_load_case
+    from setu.postprocess.girder_response import analyze_load_case
+
+    model, cases = seismic
+    case = cases["longitudinal"]
+    base_shear_kn = abs(_totals(case)[0])
+    held = (BRIDGE.girders.count - 1) // 2
+    surface = InfluenceSolver(model.as_deck_model()).for_girder_composite_moment("held end", model.element_of_girder_at(held, 0))
+    forces = analyze_load_case(model, case)
+
+    old_support_moment_kn_m = base_shear_kn * model.composite_lever_arm_m(held)
+    for girder in forces.values():
+        assert max(abs(girder.composite_moment_kn_m[[0, -1]])) < 0.01 * old_support_moment_kn_m
+    assert response_to_load_case(surface, case) == pytest.approx(forces[held].composite_moment_kn_m[0], abs=1e-6)
